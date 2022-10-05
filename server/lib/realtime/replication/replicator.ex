@@ -1,57 +1,73 @@
 defmodule Realtime.Replication.Replicator do
   @moduledoc false
+  import Ecto.Query
 
   require Logger
 
-  import Ecto.Query
-
   alias Realtime.Adapters.Changes.{
     NewRecord,
-    UpdatedRecord,
-    DeletedRecord
+    UpdatedRecord
   }
-
-  # TODO: need to handle deleted data?
 
   alias Realtime.Replication.{MainOrder, Repo, Trade}
 
-  def replicate([change] = changes) when is_list(changes) do
-    :ok = replicate(change)
+  def replicate(changes) when is_list(changes) do
+    changes
+    |> Enum.with_index()
+    |> Enum.reduce(Ecto.Multi.new(), fn {change, idx}, multi ->
+      replicate(multi, idx, change)
+    end)
+    |> Repo.transaction()
   end
 
-  def replicate(%NewRecord{table: table, record: record}) do
-    insert_data(table, record)
-    Logger.info("Data #{table} inserted")
-
-    :ok
+  def replicate(multi, idx, %NewRecord{table: table, record: record}) do
+    %mod{} = struct = get_schema_struct(table)
+    Ecto.Multi.insert(multi, {:insert, idx}, mod.changeset(struct, record))
   end
 
-  def replicate(%UpdatedRecord{
+  def replicate(multi, idx, %UpdatedRecord{
         table: table,
-        old_record: _old_record,
-        record: record
+        old_record: old_record,
+        record: %{"id" => id} = record
       }) do
-    update_data(table, record)
-    Logger.info("Data #{table} updated")
+    %mod{} = struct = get_schema_struct(table)
 
-    :ok
+    data_changes =
+      record
+      |> MapSet.new()
+      |> MapSet.difference(MapSet.new(old_record))
+      |> keys_to_atoms(%{})
+
+    query = where(mod, id: ^id)
+
+    multi
+    |> Ecto.Multi.one(:data, query)
+    |> Ecto.Multi.merge(fn %{data: data} ->
+      case data do
+        nil ->
+          Ecto.Multi.insert(Ecto.Multi.new(), {:insert, idx}, mod.changeset(struct, record))
+
+        existing_record ->
+          Ecto.Multi.update(
+            Ecto.Multi.new(),
+            {:update, idx},
+            mod.changeset(existing_record, data_changes)
+          )
+      end
+    end)
   end
 
-  def replicate(_record) do
-    Logger.info("Action ignored")
+  # ignore another events
+  def replicate(_multi, _idx, _record) do
+    Logger.info("Event ignored")
+    Ecto.Multi.new()
   end
 
-  defp insert_data(table, record) do
-    # TODO: on_conflict -> need to update the data?
-    Repo.insert_all(table, [Map.to_list(record)], returning: [:id], on_conflict: :nothing)
-  end
+  defp get_schema_struct("main_orders"), do: %MainOrder{}
+  defp get_schema_struct("trades"), do: %Trade{}
+  defp get_schema_struct(_table), do: raise("unknown table")
 
-  defp update_data(table, %{id: id} = record) do
-    # TODO: need to check existing data? or use upsert?
-
-    table
-    |> where(id: ^id)
-    |> update(set: ^Map.to_list(record))
-    |> Repo.update_all([])
+  defp keys_to_atoms(record, into \\ []) do
+    for {key, val} <- record, into: into, do: {String.to_existing_atom(key), val}
   end
-end 
+end

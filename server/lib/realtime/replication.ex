@@ -57,7 +57,6 @@ defmodule Realtime.Replication do
 
   @impl true
   def handle_info(msg, state) do
-    IO.inspect(msg)
     {:noreply, state}
   end
 
@@ -83,14 +82,12 @@ defmodule Realtime.Replication do
     Logger.debug("Final Update of Columns " <> inspect(relations, limit: :infinity))
 
     case Realtime.Replication.Replicator.replicate(changes) do
-      :ok ->
+      {:ok, _} ->
         :ok = %{txn | changes: Enum.reverse(changes)} |> SubscribersNotification.notify()
         :ok = EpgsqlServer.acknowledge_lsn(end_lsn)
 
-        Logger.info("replication successfuly")
-
       _error ->
-        Logger.info("replication failed")
+        :error
     end
 
     %{state | transaction: nil}
@@ -268,7 +265,7 @@ defmodule Realtime.Replication do
               {:cont,
                Map.put(
                  acc,
-                 String.to_existing_atom(column_name),
+                 column_name,
                  convert_column_record(record, column_type)
                )}
 
@@ -284,6 +281,20 @@ defmodule Realtime.Replication do
 
   defp data_tuple_to_map(_columns, _tuple_data), do: %{}
 
+  defp convert_column_record("t", "bool"), do: true
+  defp convert_column_record("f", "bool"), do: false
+
+  defp convert_column_record(record, "uuid") when is_binary(record) do
+    {:ok, bin} = Ecto.UUID.dump(record)
+    {:ok, ulid} = Ecto.ULID.load(bin)
+
+    ulid
+  end
+
+  defp convert_column_record(record, _column_type) do
+    record
+  end
+
   defp convert_column_record(record, "timestamp") when is_binary(record) do
     with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),
          %DateTime{} = date_time <- Timex.to_datetime(naive_date_time) do
@@ -298,14 +309,5 @@ defmodule Realtime.Replication do
       {:ok, %DateTime{} = date_time} -> DateTime.to_iso8601(date_time)
       _ -> record
     end
-  end
-
-  @integer_types ~w[int4 int8]
-  defp convert_column_record(record, type) when type in @integer_types do
-    String.to_integer(record)
-  end
-
-  defp convert_column_record(record, _column_type) do
-    record
   end
 end
