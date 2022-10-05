@@ -82,7 +82,7 @@ defmodule Realtime.Replication do
     Logger.debug("Final Update of Columns " <> inspect(relations, limit: :infinity))
 
     case Realtime.Replication.Replicator.replicate(changes) do
-      {:ok, _} ->
+      {:ok, %{data: _data}} ->
         :ok = %{txn | changes: Enum.reverse(changes)} |> SubscribersNotification.notify()
         :ok = EpgsqlServer.acknowledge_lsn(end_lsn)
 
@@ -295,19 +295,19 @@ defmodule Realtime.Replication do
     record
   end
 
-  defp convert_column_record(record, "timestamp") when is_binary(record) do
-    with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),
-         %DateTime{} = date_time <- Timex.to_datetime(naive_date_time) do
-      DateTime.to_iso8601(date_time)
-    else
-      _ -> record
-    end
-  end
+  # defp convert_column_record(record, "timestamp") when is_binary(record) do
+  #   with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),
+  #        %DateTime{} = date_time <- Timex.to_datetime(naive_date_time) do
+  #     DateTime.to_iso8601(date_time)
+  #   else
+  #     _ -> record
+  #   end
+  # end
 
-  defp convert_column_record(record, "timestamptz") when is_binary(record) do
-    case Timex.parse(record, "{RFC3339}") do
-      {:ok, %DateTime{} = date_time} -> DateTime.to_iso8601(date_time)
-      _ -> record
-    end
-  end
+  # defp convert_column_record(record, "timestamptz") when is_binary(record) do
+  #   case Timex.parse(record, "{RFC3339}") do
+  #     {:ok, %DateTime{} = date_time} -> DateTime.to_iso8601(date_time)
+  #     _ -> record
+  #   end
+  # end
 end
