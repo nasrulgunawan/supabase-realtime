@@ -39,10 +39,11 @@ defmodule Realtime.Replication.Replicator do
       |> keys_to_atoms(%{})
 
     query = where(mod, id: ^id)
+    ecto_multi_key = "data:#{idx}"
 
     multi
-    |> Ecto.Multi.one(:data, query)
-    |> Ecto.Multi.merge(fn %{data: data} ->
+    |> Ecto.Multi.one(ecto_multi_key, query)
+    |> Ecto.Multi.merge(fn %{^ecto_multi_key => data} ->
       case data do
         nil ->
           Ecto.Multi.insert(Ecto.Multi.new(), {:insert, idx}, mod.changeset(struct, record))
