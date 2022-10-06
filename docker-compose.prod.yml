@@ -1,0 +1,15 @@
+version: '3'
+services:
+  web:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      MIX_ENV: prod
+      DB_URL: "postgres://postgres:postgres@host.docker.internal:5432/oms"
+      DB_SSL: 'false'
+      DB_REPLICATION_URL: "postgres://postgres:postgres@host.docker.internal:5432/oms"
+      DB_REPLICATION_SSL: 'false'
+      PORT: 4000
+      JWT_SECRET: JWT_SECRET
+      SECURE_CHANNELS: 'false'

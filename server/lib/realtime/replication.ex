@@ -56,7 +56,7 @@ defmodule Realtime.Replication do
   end
 
   @impl true
-  def handle_info(msg, state) do
+  def handle_info(_msg, state) do
     {:noreply, state}
   end
 
@@ -82,7 +82,7 @@ defmodule Realtime.Replication do
     Logger.debug("Final Update of Columns " <> inspect(relations, limit: :infinity))
 
     case Realtime.Replication.Replicator.replicate(changes) do
-      {:ok, %{data: _data}} ->
+      {:ok, _return_data} ->
         :ok = %{txn | changes: Enum.reverse(changes)} |> SubscribersNotification.notify()
         :ok = EpgsqlServer.acknowledge_lsn(end_lsn)
 

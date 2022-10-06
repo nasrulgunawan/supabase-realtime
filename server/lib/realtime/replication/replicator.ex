@@ -1,5 +1,8 @@
 defmodule Realtime.Replication.Replicator do
-  @moduledoc false
+  @moduledoc """
+    Replicate data from write DB to Read DB
+  """
+
   import Ecto.Query
 
   require Logger
@@ -15,60 +18,64 @@ defmodule Realtime.Replication.Replicator do
     changes
     |> Enum.with_index()
     |> Enum.reduce(Ecto.Multi.new(), fn {change, idx}, multi ->
-      replicate(multi, idx, change)
+      do_replicate(multi, idx, change)
     end)
     |> Repo.transaction()
   end
 
-  def replicate(multi, idx, %NewRecord{table: table, record: record}) do
-    %mod{} = struct = get_schema_struct(table)
-    Ecto.Multi.insert(multi, {:insert, idx}, mod.changeset(struct, record))
+  defp do_replicate(multi, idx, %NewRecord{table: table, record: record}) do
+    Ecto.Multi.insert(multi, {:insert, idx}, changeset(table, record))
   end
 
-  def replicate(multi, idx, %UpdatedRecord{
-        table: table,
-        old_record: old_record,
-        record: %{"id" => id} = record
-      }) do
-    %mod{} = struct = get_schema_struct(table)
-
+  defp do_replicate(multi, idx, %UpdatedRecord{
+         old_record: old_record,
+         record: record
+       } = update_record) do
     data_changes =
       record
       |> MapSet.new()
       |> MapSet.difference(MapSet.new(old_record))
-      |> keys_to_atoms(%{})
+      |> keys_to_atoms()
 
-    query = where(mod, id: ^id)
-    ecto_multi_key = "data:#{idx}"
-
-    multi
-    |> Ecto.Multi.one(ecto_multi_key, query)
-    |> Ecto.Multi.merge(fn %{^ecto_multi_key => data} ->
-      case data do
-        nil ->
-          Ecto.Multi.insert(Ecto.Multi.new(), {:insert, idx}, mod.changeset(struct, record))
-
-        existing_record ->
-          Ecto.Multi.update(
-            Ecto.Multi.new(),
-            {:update, idx},
-            mod.changeset(existing_record, data_changes)
-          )
-      end
-    end)
+    do_update(multi, idx, update_record, data_changes)
   end
 
   # ignore another events
-  def replicate(_multi, _idx, _record) do
-    Logger.info("Event ignored")
-    Ecto.Multi.new()
+  defp do_replicate(multi, _idx, _record), do: multi
+
+  defp do_update(multi, _idx, _update_record, []), do: multi
+  defp do_update(multi, idx, %{table: table, record: %{"id" => id} = record}, data_changes) do
+    %mod{} = get_schema_struct(table)
+    query = where(mod, id: ^id)
+    update_result_key = "update:#{idx}"
+
+    multi
+    |> Ecto.Multi.update_all(update_result_key, query, set: data_changes)
+    |> Ecto.Multi.run({:insert_or_update, idx}, fn _repo, %{^update_result_key => update_result} ->
+      do_insert_or_update(table, record, update_result)
+    end)
+  end
+
+  defp do_insert_or_update(table, record, {0, _data}) do
+    table
+    |> changeset(record)
+    |> Repo.insert()
+  end
+
+  defp do_insert_or_update(_table, record, _update_result) do
+    {:ok, record}
+  end
+
+  defp changeset(table, changes) do
+    %mod{} = struct = get_schema_struct(table)
+    mod.changeset(struct, changes)
   end
 
   defp get_schema_struct("main_orders"), do: %MainOrder{}
   defp get_schema_struct("trades"), do: %Trade{}
   defp get_schema_struct(_table), do: raise("unknown table")
 
-  defp keys_to_atoms(record, into \\ []) do
-    for {key, val} <- record, into: into, do: {String.to_existing_atom(key), val}
+  defp keys_to_atoms(record) do
+    for {key, val} <- record, into: [], do: {String.to_existing_atom(key), val}
   end
 end
