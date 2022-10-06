@@ -56,10 +56,12 @@ defmodule Realtime.Replication.Replicator do
 
     multi
     |> Ecto.Multi.update_all(update_result_key, query, set: data_changes)
-    |> Ecto.Multi.run({:insert_or_update, idx}, fn _repo,
-                                                   %{^update_result_key => update_result} ->
-      do_insert_or_update(table, record, update_result)
-    end)
+    |> Ecto.Multi.run(
+      {:insert_or_update, idx},
+      fn _repo, %{^update_result_key => update_result} ->
+        do_insert_or_update(table, record, update_result)
+      end
+    )
   end
 
   defp do_insert_or_update(table, record, {0, _data}) do
