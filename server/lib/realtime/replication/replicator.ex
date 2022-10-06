@@ -27,10 +27,14 @@ defmodule Realtime.Replication.Replicator do
     Ecto.Multi.insert(multi, {:insert, idx}, changeset(table, record))
   end
 
-  defp do_replicate(multi, idx, %UpdatedRecord{
-         old_record: old_record,
-         record: record
-       } = update_record) do
+  defp do_replicate(
+         multi,
+         idx,
+         %UpdatedRecord{
+           old_record: old_record,
+           record: record
+         } = update_record
+       ) do
     data_changes =
       record
       |> MapSet.new()
@@ -44,6 +48,7 @@ defmodule Realtime.Replication.Replicator do
   defp do_replicate(multi, _idx, _record), do: multi
 
   defp do_update(multi, _idx, _update_record, []), do: multi
+
   defp do_update(multi, idx, %{table: table, record: %{"id" => id} = record}, data_changes) do
     %mod{} = get_schema_struct(table)
     query = where(mod, id: ^id)
@@ -51,7 +56,8 @@ defmodule Realtime.Replication.Replicator do
 
     multi
     |> Ecto.Multi.update_all(update_result_key, query, set: data_changes)
-    |> Ecto.Multi.run({:insert_or_update, idx}, fn _repo, %{^update_result_key => update_result} ->
+    |> Ecto.Multi.run({:insert_or_update, idx}, fn _repo,
+                                                   %{^update_result_key => update_result} ->
       do_insert_or_update(table, record, update_result)
     end)
   end
