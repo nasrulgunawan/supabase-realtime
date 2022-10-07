@@ -2,7 +2,7 @@ import Config
 
 config :realtime,
   secure_channels: false,
-  # ecto_repos: [RLS.Repo],
+  ecto_repos: [Realtime.RLS.Repo, Realtime.Replication.Repo],
   publications: "[\"supabase_realtime\"]"
 
 config :realtime, Realtime.RLS.Repo,
@@ -14,6 +14,18 @@ config :realtime, Realtime.RLS.Repo,
   pool_size: 1,
   # socket_options: [db_ip_version],
   parameters: [application_name: "realtime_rls"],
+  backoff_type: :rand_exp,
+  backoff_min: 100,
+  backoff_max: 120_000,
+  log: false
+
+config :realtime, Realtime.Replication.Repo,
+  database: "realtime_test#{System.get_env("MIX_TEST_PARTITION")}",
+  username: "postgres",
+  password: "postgres",
+  hostname: "localhost",
+  port: 5433,
+  pool_size: 1,
   backoff_type: :rand_exp,
   backoff_min: 100,
   backoff_max: 120_000,

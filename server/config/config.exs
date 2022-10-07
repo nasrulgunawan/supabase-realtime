@@ -7,7 +7,7 @@
 # General application configuration
 import Config
 
-alias Realtime.{PubSub, RLS}
+alias Realtime.{PubSub, RLS, Replication}
 alias RealtimeWeb.{Endpoint, ErrorView}
 
 # These defaults mirror the ones in releases.exs, remember not to change one
@@ -27,6 +27,14 @@ db_user = System.get_env("DB_USER", "postgres")
 db_password = System.get_env("DB_PASSWORD", "postgres")
 # HACK: There's probably a better way to set boolean from env
 db_ssl = System.get_env("DB_SSL", "false") != "false"
+
+db_replication_host = System.get_env("DB_REPLICATION_HOST", "localhost")
+db_replication_port = System.get_env("DB_REPLICATION_PORT", "5433") |> String.to_integer()
+db_replication_name = System.get_env("DB_REPLICATION_NAME", "postgres")
+db_replication_user = System.get_env("DB_REPLICATION_USER", "postgres")
+db_replication_password = System.get_env("DB_REPLICATION_PASSWORD", "postgres")
+# HACK: There's probably a better way to set boolean from env
+db_replication_ssl = System.get_env("DB_REPLICATION_SSL", "false") != "false"
 publications = System.get_env("PUBLICATIONS", "[\"supabase_realtime\"]")
 slot_name = System.get_env("SLOT_NAME") || :temporary
 temporary_slot = is_atom(slot_name) || System.get_env("TEMPORARY_SLOT", "false") == "true"
@@ -103,6 +111,12 @@ config :realtime,
   db_user: db_user,
   db_password: db_password,
   db_ssl: db_ssl,
+  db_replication_host: db_replication_host,
+  db_replication_port: db_replication_port,
+  db_replication_name: db_replication_name,
+  db_replication_user: db_replication_user,
+  db_replication_password: db_replication_password,
+  db_replication_ssl: db_replication_ssl,
   db_ip_version: db_ip_version,
   publications: publications,
   replication_mode: replication_mode,
@@ -122,7 +136,7 @@ config :realtime,
   max_record_bytes: max_record_bytes
 
 config :realtime,
-  ecto_repos: [RLS.Repo]
+  ecto_repos: [RLS.Repo, Replication.Repo]
 
 config :realtime, RLS.Repo,
   database: db_name,
@@ -141,6 +155,16 @@ config :realtime, RLS.Repo,
   backoff_type: :rand_exp,
   backoff_min: db_reconnect_backoff_min,
   backoff_max: db_reconnect_backoff_max,
+  log: false,
+  show_sensitive_data_on_connection_error: true
+
+config :realtime, Replication.Repo,
+  database: db_replication_name,
+  username: db_replication_user,
+  password: db_replication_password,
+  hostname: db_replication_host,
+  port: db_replication_port,
+  show_sensitive_data_on_connection_error: true,
   log: false
 
 # Configures the endpoint
