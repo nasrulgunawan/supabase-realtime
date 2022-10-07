@@ -14,8 +14,11 @@ defmodule Realtime.Replication.Replicator do
 
   alias Realtime.Replication.{MainOrder, Repo, Trade}
 
+  @supported_tables ~w[main_orders trades]
+
   def replicate(changes) when is_list(changes) do
     changes
+    |> Enum.filter(fn %{table: table} -> table in @supported_tables end)
     |> Enum.with_index()
     |> Enum.reduce(Ecto.Multi.new(), fn {change, idx}, multi ->
       do_replicate(multi, idx, change)
