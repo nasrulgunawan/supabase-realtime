@@ -5,16 +5,32 @@ defmodule Realtime.Replication.Replicator do
 
   import Ecto.Query
 
-  require Logger
-
   alias Realtime.Adapters.Changes.{
     NewRecord,
     UpdatedRecord
   }
 
-  alias Realtime.Replication.{MainOrder, Repo, Trade}
+  alias Realtime.Replication.Repo
 
-  @supported_tables ~w[main_orders trades]
+  alias Realtime.Replication.{
+    MainOrder,
+    MainOrderEvent,
+    Order,
+    OrderTransition,
+    FailedOrderTransition,
+    PendingEvent,
+    Trade
+  }
+
+  @supported_tables ~w[
+    main_orders
+    main_order_events
+    orders
+    order_transitions
+    failed_order_transitions
+    pending_events
+    trades
+  ]
 
   def replicate(changes) when is_list(changes) do
     changes
@@ -27,7 +43,7 @@ defmodule Realtime.Replication.Replicator do
   end
 
   defp do_replicate(multi, idx, %NewRecord{table: table, record: record}) do
-    Ecto.Multi.insert(multi, {:insert, idx}, changeset(table, record))
+    Ecto.Multi.insert(multi, {:insert, idx}, changeset(table, record), on_conflict: :nothing)
   end
 
   defp do_replicate(
@@ -36,7 +52,7 @@ defmodule Realtime.Replication.Replicator do
          %UpdatedRecord{
            old_record: old_record,
            record: record
-         } = update_record
+         } = updated_record
        ) do
     data_changes =
       record
@@ -44,18 +60,18 @@ defmodule Realtime.Replication.Replicator do
       |> MapSet.difference(MapSet.new(old_record))
       |> keys_to_atoms()
 
-    do_update(multi, idx, update_record, data_changes)
+    do_update(multi, idx, updated_record, data_changes)
   end
 
   # ignore another events
   defp do_replicate(multi, _idx, _record), do: multi
 
-  defp do_update(multi, _idx, _update_record, []), do: multi
+  defp do_update(multi, _idx, _updated_record, []), do: multi
 
-  defp do_update(multi, idx, %{table: table, record: %{"id" => id} = record}, data_changes) do
+  defp do_update(multi, idx, %UpdatedRecord{table: table, record: record}, data_changes) do
     %mod{} = get_schema_struct(table)
-    query = where(mod, id: ^id)
     update_result_key = "update:#{idx}"
+    query = query_by_primary_key(mod, record)
 
     multi
     |> Ecto.Multi.update_all(update_result_key, query, set: data_changes)
@@ -67,10 +83,15 @@ defmodule Realtime.Replication.Replicator do
     )
   end
 
+  defp query_by_primary_key(schema, %{"id" => id}), do: where(schema, id: ^id)
+
+  defp query_by_primary_key(schema, %{"client_id" => client_id}),
+    do: where(schema, client_id: ^client_id)
+
   defp do_insert_or_update(table, record, {0, _data}) do
     table
     |> changeset(record)
-    |> Repo.insert()
+    |> Repo.insert(on_conflict: :nothing)
   end
 
   defp do_insert_or_update(_table, record, _update_result) do
@@ -83,6 +104,11 @@ defmodule Realtime.Replication.Replicator do
   end
 
   defp get_schema_struct("main_orders"), do: %MainOrder{}
+  defp get_schema_struct("orders"), do: %Order{}
+  defp get_schema_struct("order_transitions"), do: %OrderTransition{}
+  defp get_schema_struct("failed_order_transitions"), do: %FailedOrderTransition{}
+  defp get_schema_struct("pending_events"), do: %PendingEvent{}
+  defp get_schema_struct("main_order_events"), do: %MainOrderEvent{}
   defp get_schema_struct("trades"), do: %Trade{}
   defp get_schema_struct(_table), do: raise("unknown table")
 

@@ -4,12 +4,37 @@ services:
     build: .
     ports:
       - "4000:4000"
+    depends_on:
+      - db
     environment:
       MIX_ENV: dev
-      DB_URL: "postgres://postgres:postgres@host.docker.internal:5432/oms_dev"
+      DB_HOST: docker.for.mac.host.internal
+      DB_NAME: postgres
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_PORT: 5433
       DB_SSL: 'false'
-      DB_REPLICATION_URL: "postgres://postgres:postgres@host.docker.internal:5432/oms_dev"
+      DB_REPLICATION_HOST: docker.for.mac.host.internal
+      DB_REPLICATION_NAME: postgres
+      DB_REPLICATION_USER: postgres
+      DB_REPLICATION_PASSWORD: postgres
+      DB_REPLICATION_PORT: 5432
       DB_REPLICATION_SSL: 'false'
       PORT: 4000
-      JWT_SECRET: JWT_SECRET
+      JWT_SECRET: YOUR_SECRET
       SECURE_CHANNELS: 'false'
+    command: >
+      bash -c "./bin/realtime eval Realtime.Release.migrate
+      && ./bin/realtime start"
+  db:
+    image: postgres:14.1
+    ports:
+      - 5433:5432
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+    environment:
+      POSTGRES_PASSWORD: postgres

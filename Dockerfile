@@ -15,7 +15,6 @@ RUN mix local.hex --force && \
 RUN mkdir /app
 WORKDIR /app
 
-
 # Copy over all the necessary application files and directories
 COPY ./server/config ./config
 COPY ./server/lib ./lib
@@ -28,7 +27,6 @@ RUN mix deps.get
 RUN mix deps.compile
 RUN mix release
 
-
 # ---- Application Stage ----
 FROM debian:buster AS app
 
@@ -38,14 +36,7 @@ ENV LANG=C.UTF-8
 RUN apt-get update && \
     apt-get install -y openssl
 
-# Copy over the build artifact from the previous step and create a non root user
-# RUN adduser -D -h /home/app app
-# WORKDIR /home/app
-COPY --from=app_builder /app/_build .
-# RUN chown -R app: ./prod
-# USER app
-
-ENTRYPOINT ["docker-entrypoint.sh"]
+COPY --from=app_builder /app/_build/prod/rel/realtime .
 
 # Run the Phoenix app
-CMD ["./prod/rel/realtime/bin/realtime", "start"]
+CMD ["./bin/realtime", "start"]

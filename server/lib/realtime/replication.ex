@@ -284,6 +284,23 @@ defmodule Realtime.Replication do
   defp convert_column_record("t", "bool"), do: true
   defp convert_column_record("f", "bool"), do: false
 
+  defp convert_column_record("\\x" <> record, "bytea") do
+    Base.decode16!(record, case: :mixed)
+  end
+
+  defp convert_column_record(record, "bytea"), do: record
+
+  defp convert_column_record(record, "_varchar") when is_binary(record) do
+    record
+    |> String.trim_leading("{")
+    |> String.trim_trailing("}")
+    |> String.split(",")
+  end
+
+  defp convert_column_record(record, "jsonb") do
+    Phoenix.json_library().decode!(record)
+  end
+
   defp convert_column_record(record, "uuid") when is_binary(record) do
     {:ok, bin} = Ecto.UUID.dump(record)
     {:ok, ulid} = Ecto.ULID.load(bin)
@@ -291,21 +308,21 @@ defmodule Realtime.Replication do
     ulid
   end
 
-  defp convert_column_record(record, "timestamp") when is_binary(record) do
-    with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),
-         %DateTime{} = date_time <- Timex.to_datetime(naive_date_time) do
-      DateTime.to_iso8601(date_time)
-    else
-      _ -> record
-    end
-  end
+  # defp convert_column_record(record, "timestamp") when is_binary(record) do
+  #   with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),
+  #        %DateTime{} = date_time <- Timex.to_datetime(naive_date_time) do
+  #     DateTime.to_iso8601(date_time)
+  #   else
+  #     _ -> record
+  #   end
+  # end
 
-  defp convert_column_record(record, "timestamptz") when is_binary(record) do
-    case Timex.parse(record, "{RFC3339}") do
-      {:ok, %DateTime{} = date_time} -> DateTime.to_iso8601(date_time)
-      _ -> record
-    end
-  end
+  # defp convert_column_record(record, "timestamptz") when is_binary(record) do
+  #   case Timex.parse(record, "{RFC3339}") do
+  #     {:ok, %DateTime{} = date_time} -> DateTime.to_iso8601(date_time)
+  #     _ -> record
+  #   end
+  # end
 
   defp convert_column_record(record, _column_type) do
     record

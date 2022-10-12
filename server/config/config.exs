@@ -21,7 +21,7 @@ replication_mode = System.get_env("REPLICATION_MODE", "STREAM")
 app_port = System.get_env("PORT", "4000") |> String.to_integer()
 max_connections = System.get_env("MAX_CONNECTIONS", "16384") |> String.to_integer()
 db_host = System.get_env("DB_HOST", "localhost")
-db_port = System.get_env("DB_PORT", "5432") |> String.to_integer()
+db_port = System.get_env("DB_PORT", "5433") |> String.to_integer()
 db_name = System.get_env("DB_NAME", "postgres")
 db_user = System.get_env("DB_USER", "postgres")
 db_password = System.get_env("DB_PASSWORD", "postgres")
@@ -29,7 +29,7 @@ db_password = System.get_env("DB_PASSWORD", "postgres")
 db_ssl = System.get_env("DB_SSL", "false") != "false"
 
 db_replication_host = System.get_env("DB_REPLICATION_HOST", "localhost")
-db_replication_port = System.get_env("DB_REPLICATION_PORT", "5433") |> String.to_integer()
+db_replication_port = System.get_env("DB_REPLICATION_PORT", "5432") |> String.to_integer()
 db_replication_name = System.get_env("DB_REPLICATION_NAME", "postgres")
 db_replication_user = System.get_env("DB_REPLICATION_USER", "postgres")
 db_replication_password = System.get_env("DB_REPLICATION_PASSWORD", "postgres")
@@ -164,6 +164,10 @@ config :realtime, Replication.Repo,
   password: db_replication_password,
   hostname: db_replication_host,
   port: db_replication_port,
+  priv: "priv/replication_repo",
+  migration_timestamps: [
+    type: :utc_datetime_usec
+  ],
   show_sensitive_data_on_connection_error: true,
   log: false
 

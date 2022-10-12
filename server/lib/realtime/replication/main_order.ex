@@ -60,19 +60,17 @@ defmodule Realtime.Replication.MainOrder do
     closed
     version
     replacement_token
+    replacement_id
     modify_tokens
     trades_count
-  ]a
-
-  @pending_statuses ~w[
-    cancel_pending
-    modify_pending
-    replace_pending
+    inserted_at
+    updated_at
   ]a
 
   @fields @required_fields ++ @optional_fields
 
   @primary_key {:id, Ecto.ULID, autogenerate: false}
+  @timestamps_opts [type: :utc_datetime_usec]
 
   schema "main_orders" do
     field(:client_token, :string)
@@ -109,17 +107,12 @@ defmodule Realtime.Replication.MainOrder do
     field(:replacement_id, Ecto.ULID)
     field(:trades_count, :integer, default: 0)
 
-    has_many(:trades, Realtime.Replication.Trade)
-
     timestamps()
   end
 
-  @doc false
   def changeset(order, attrs) do
     order
     |> cast(attrs, @fields)
     |> validate_required(@required_fields)
   end
-
-  def pending_statuses, do: @pending_statuses
 end

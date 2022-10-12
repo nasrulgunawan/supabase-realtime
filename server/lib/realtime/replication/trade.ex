@@ -4,8 +4,6 @@ defmodule Realtime.Replication.Trade do
   use Ecto.Schema
   import Ecto.Changeset
 
-  alias Realtime.Replication.MainOrder
-
   @type id :: Ecto.ULID.t()
   @type t :: %__MODULE__{}
 
@@ -15,6 +13,7 @@ defmodule Realtime.Replication.Trade do
     main_order_id
     product_symbol
     execution_id
+    venue_amount
     venue_price
     venue_qty
     venue_fee
@@ -37,11 +36,14 @@ defmodule Realtime.Replication.Trade do
   ]a
 
   @primary_key {:id, Ecto.ULID, autogenerate: true}
+  @timestamps_opts [type: :utc_datetime_usec]
 
   schema "trades" do
     field(:account_id, :string)
+    field(:main_order_id, Ecto.ULID)
     field(:product_symbol, :string)
     field(:execution_id, :string)
+    field(:venue_amount, :decimal)
     field(:venue_price, :decimal)
     field(:venue_qty, :decimal)
     field(:venue_fee, :decimal)
@@ -59,8 +61,6 @@ defmodule Realtime.Replication.Trade do
     field(:fee_asset, :string)
     field(:tax, :decimal)
     field(:tax_asset, :string)
-
-    belongs_to(:main_order, MainOrder, type: Ecto.ULID)
 
     timestamps()
   end
