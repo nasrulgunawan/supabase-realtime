@@ -4,7 +4,7 @@ defmodule Realtime.Replication.Trade do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @type id :: Ecto.ULID.t()
+  @type id :: Ecto.UUID.t()
   @type t :: %__MODULE__{}
 
   @required_fields ~w[
@@ -35,12 +35,12 @@ defmodule Realtime.Replication.Trade do
     updated_at
   ]a
 
-  @primary_key {:id, Ecto.ULID, autogenerate: true}
+  @primary_key {:id, Ecto.UUID, autogenerate: true}
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "trades" do
     field(:account_id, :string)
-    field(:main_order_id, Ecto.ULID)
+    field(:main_order_id, Ecto.UUID)
     field(:product_symbol, :string)
     field(:execution_id, :string)
     field(:venue_amount, :decimal)
@@ -52,7 +52,7 @@ defmodule Realtime.Replication.Trade do
     field(:liquidity_flag, :string)
     field(:close_order, :boolean)
     field(:venue_id, :string)
-    field(:venue_client_id, Ecto.ULID)
+    field(:venue_client_id, Ecto.UUID)
     field(:venue_order_id, :string)
     field(:qty, :decimal)
     field(:price, :decimal)

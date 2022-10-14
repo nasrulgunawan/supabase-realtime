@@ -20,21 +20,52 @@ replication_mode = System.get_env("REPLICATION_MODE", "STREAM")
 
 app_port = System.get_env("PORT", "4000") |> String.to_integer()
 max_connections = System.get_env("MAX_CONNECTIONS", "16384") |> String.to_integer()
-db_host = System.get_env("DB_HOST", "localhost")
-db_port = System.get_env("DB_PORT", "5433") |> String.to_integer()
-db_name = System.get_env("DB_NAME", "postgres")
-db_user = System.get_env("DB_USER", "postgres")
-db_password = System.get_env("DB_PASSWORD", "postgres")
-# HACK: There's probably a better way to set boolean from env
-db_ssl = System.get_env("DB_SSL", "false") != "false"
 
-db_replication_host = System.get_env("DB_REPLICATION_HOST", "localhost")
-db_replication_port = System.get_env("DB_REPLICATION_PORT", "5432") |> String.to_integer()
-db_replication_name = System.get_env("DB_REPLICATION_NAME", "postgres")
-db_replication_user = System.get_env("DB_REPLICATION_USER", "postgres")
-db_replication_password = System.get_env("DB_REPLICATION_PASSWORD", "postgres")
+db_url = System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/oms_source_db")
+
+{db_host, db_port, db_name, db_user, db_password} =
+  case URI.parse(db_url) do
+    %URI{
+      host: host,
+      path: path,
+      port: port,
+      scheme: "postgres",
+      userinfo: user_password
+    } when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
+      db_name = String.replace_prefix(path, "/", "")
+      [db_user, db_password] = String.split(user_password, ":")
+
+      {host, port, db_name, db_user, db_password}
+
+    _ ->
+      raise("invalid DATABASE_URL")
+  end
+
 # HACK: There's probably a better way to set boolean from env
-db_replication_ssl = System.get_env("DB_REPLICATION_SSL", "false") != "false"
+db_ssl = System.get_env("DATABASE_SSL", "false") != "false"
+
+db_replication_url = System.get_env("DATABASE_REPLICATION_URL", "postgres://postgres:postgres@localhost:5433/oms_destination_db")
+
+{db_replication_host, db_replication_port, db_replication_name, db_replication_user, db_replication_password} =
+  case URI.parse(db_replication_url) do
+    %URI{
+      host: host,
+      path: path,
+      port: port,
+      scheme: "postgres",
+      userinfo: user_password
+    } when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
+      db_name = String.replace_prefix(path, "/", "")
+      [db_user, db_password] = String.split(user_password, ":")
+
+      {host, port, db_name, db_user, db_password}
+
+    _ ->
+      raise("invalid DATABASE_REPLICATION_URL")
+  end
+
+db_replication_ssl = System.get_env("DATABASE_REPLICATION_SSL", "false") != "false"
+
 publications = System.get_env("PUBLICATIONS", "[\"supabase_realtime\"]")
 slot_name = System.get_env("SLOT_NAME") || :temporary
 temporary_slot = is_atom(slot_name) || System.get_env("TEMPORARY_SLOT", "false") == "true"
@@ -73,7 +104,7 @@ session_secret_key_base =
 db_ip_version =
   Map.get(
     %{"ipv4" => :inet, "ipv6" => :inet6},
-    System.get_env("DB_IP_VERSION", "IPv4") |> String.downcase(),
+    System.get_env("DATABASE_IP_VERSION", "IPv4") |> String.downcase(),
     :inet
   )
 
@@ -84,10 +115,10 @@ expose_metrics = System.get_env("EXPOSE_METRICS", "true") == "true"
 webhook_headers = System.get_env("WEBHOOK_HEADERS")
 
 db_reconnect_backoff_min =
-  System.get_env("DB_RECONNECT_BACKOFF_MIN", "100") |> String.to_integer()
+  System.get_env("DATABASE_RECONNECT_BACKOFF_MIN", "100") |> String.to_integer()
 
 db_reconnect_backoff_max =
-  System.get_env("DB_RECONNECT_BACKOFF_MAX", "120000") |> String.to_integer()
+  System.get_env("DATABASE_RECONNECT_BACKOFF_MAX", "120000") |> String.to_integer()
 
 replication_poll_interval =
   System.get_env("REPLICATION_POLL_INTERVAL", "300") |> String.to_integer()
@@ -111,12 +142,6 @@ config :realtime,
   db_user: db_user,
   db_password: db_password,
   db_ssl: db_ssl,
-  db_replication_host: db_replication_host,
-  db_replication_port: db_replication_port,
-  db_replication_name: db_replication_name,
-  db_replication_user: db_replication_user,
-  db_replication_password: db_replication_password,
-  db_replication_ssl: db_replication_ssl,
   db_ip_version: db_ip_version,
   publications: publications,
   replication_mode: replication_mode,
@@ -164,11 +189,17 @@ config :realtime, Replication.Repo,
   password: db_replication_password,
   hostname: db_replication_host,
   port: db_replication_port,
+  ssl: db_replication_ssl,
+  ssl_opts: [
+    cacertfile: "priv/ca.pem",
+    verify: :verify_peer
+  ],
   priv: "priv/replication_repo",
   migration_timestamps: [
     type: :utc_datetime_usec
   ],
-  show_sensitive_data_on_connection_error: true,
+  show_sensitive_data_on_connection_error: false,
+  pool_size: 10,
   log: false
 
 # Configures the endpoint

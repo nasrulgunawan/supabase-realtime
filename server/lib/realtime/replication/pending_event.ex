@@ -7,11 +7,11 @@ defmodule Realtime.Replication.PendingEvent do
 
   @type t :: %__MODULE__{}
 
-  @primary_key {:id, Ecto.ULID, autogenerate: false}
+  @primary_key {:id, Ecto.UUID, autogenerate: false}
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "pending_events" do
-    field(:main_order_id, Ecto.ULID)
+    field(:main_order_id, Ecto.UUID)
     field(:message_type, :string)
     field(:event, :map)
     field(:context, :map, default: %{})

@@ -9,7 +9,7 @@ defmodule Realtime.Replication.FailedOrderTransition do
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "failed_order_transitions" do
-    field(:order_client_id, Ecto.ULID)
+    field(:order_client_id, Ecto.UUID)
     field(:type, :string)
     field(:error, EctoTerm)
 

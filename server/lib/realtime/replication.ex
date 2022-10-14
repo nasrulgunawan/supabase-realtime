@@ -301,12 +301,6 @@ defmodule Realtime.Replication do
     Phoenix.json_library().decode!(record)
   end
 
-  defp convert_column_record(record, "uuid") when is_binary(record) do
-    {:ok, bin} = Ecto.UUID.dump(record)
-    {:ok, ulid} = Ecto.ULID.load(bin)
-
-    ulid
-  end
 
   # defp convert_column_record(record, "timestamp") when is_binary(record) do
   #   with {:ok, %NaiveDateTime{} = naive_date_time} <- Timex.parse(record, "{RFC3339}"),

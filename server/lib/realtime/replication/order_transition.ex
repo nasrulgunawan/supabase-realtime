@@ -6,11 +6,11 @@ defmodule Realtime.Replication.OrderTransition do
 
   @type t :: %__MODULE__{}
 
-  @primary_key {:id, Ecto.ULID, autogenerate: false}
+  @primary_key {:id, Ecto.UUID, autogenerate: false}
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "order_transitions" do
-    field(:order_client_id, Ecto.ULID)
+    field(:order_client_id, Ecto.UUID)
     field(:transition, :map)
 
     timestamps()

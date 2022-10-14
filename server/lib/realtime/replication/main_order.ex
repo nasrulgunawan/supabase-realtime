@@ -4,7 +4,7 @@ defmodule Realtime.Replication.MainOrder do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @type id :: Ecto.ULID.t()
+  @type id :: Ecto.UUID.t()
   @type client_token :: String.t()
   @type status :: atom
   @type side :: atom
@@ -69,7 +69,7 @@ defmodule Realtime.Replication.MainOrder do
 
   @fields @required_fields ++ @optional_fields
 
-  @primary_key {:id, Ecto.ULID, autogenerate: false}
+  @primary_key {:id, Ecto.UUID, autogenerate: false}
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "main_orders" do
@@ -104,7 +104,7 @@ defmodule Realtime.Replication.MainOrder do
     field(:accepted_at, :integer)
     field(:replacement_token, :string)
     field(:modify_tokens, {:array, :string})
-    field(:replacement_id, Ecto.ULID)
+    field(:replacement_id, Ecto.UUID)
     field(:trades_count, :integer, default: 0)
 
     timestamps()

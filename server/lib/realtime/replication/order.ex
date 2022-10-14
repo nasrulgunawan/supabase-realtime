@@ -4,14 +4,14 @@ defmodule Realtime.Replication.Order do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @type client_id :: Ecto.ULID.t()
+  @type client_id :: Ecto.UUID.t()
   @type venue :: String.t()
   @type venue_order_id :: String.t()
   @type status :: atom
   @type side :: atom
   @type type :: atom
   @type time_in_force :: atom
-  @type main_order_id :: Ecto.ULID.t()
+  @type main_order_id :: Ecto.UUID.t()
   @type t :: %__MODULE__{}
 
   @product_type ~w[spot future swap option]a
@@ -35,7 +35,7 @@ defmodule Realtime.Replication.Order do
   @side ~w[buy sell]a
   @order_type ~w[limit market]a
 
-  @primary_key {:client_id, Ecto.ULID, autogenerate: false}
+  @primary_key {:client_id, Ecto.UUID, autogenerate: false}
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "orders" do
@@ -58,7 +58,7 @@ defmodule Realtime.Replication.Order do
     field(:venue, :string)
     field(:venue_order_id, :string)
     field(:venue_product_symbol, :string)
-    field(:main_order_id, Ecto.ULID)
+    field(:main_order_id, Ecto.UUID)
 
     timestamps()
   end

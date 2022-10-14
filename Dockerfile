@@ -3,7 +3,7 @@ FROM elixir:1.11.4 AS app_builder
 
 # Set environment variables for building the application
 ENV MIX_ENV=prod \
-    DB_SSL=false
+    DATABASE_SSL=false
 
 RUN apt-get update
 

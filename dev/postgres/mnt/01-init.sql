@@ -1,3 +1,15 @@
+-- For testing only (local)
+
+-- set replica identity to full to receive old data from update and delete events
+ALTER TABLE main_orders REPLICA IDENTITY FULL;
+ALTER TABLE main_order_events REPLICA IDENTITY FULL;
+ALTER TABLE failed_order_transitions REPLICA IDENTITY FULL;
+ALTER TABLE order_transitions REPLICA IDENTITY FULL;
+ALTER TABLE orders REPLICA IDENTITY FULL;
+ALTER TABLE pending_events REPLICA IDENTITY FULL;
+ALTER TABLE trades REPLICA IDENTITY FULL;
+
+
 -- Tables for testing
 
 CREATE TYPE public.user_status AS ENUM ('ACTIVE', 'INACTIVE');

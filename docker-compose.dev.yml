@@ -12,18 +12,10 @@ services:
       - "4000:4000"
     environment:
       MIX_ENV: dev
-      DB_HOST: source_db_host
-      DB_NAME: postgres
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_PORT: 5432
-      DB_SSL: 'false'
-      DB_REPLICATION_HOST: destination_db_host
-      DB_REPLICATION_NAME: postgres
-      DB_REPLICATION_USER: postgres
-      DB_REPLICATION_PASSWORD: postgres
-      DB_REPLICATION_PORT: 5433
-      DB_REPLICATION_SSL: 'true'
+      DATABASE_URL: "postgres://postgres:postgres@localhost:5432/oms_source_db"
+      DATABASE_SSL: 'false'
+      DATABASE_REPLICATION_URL: "postgres://postgres:postgres@localhost:5432/oms_destination_db"
+      DATABASE_REPLICATION_SSL: 'true'
       PORT: 4000
       JWT_SECRET: YOUR_SECRET
       SECURE_CHANNELS: 'false'
