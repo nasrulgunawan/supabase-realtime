@@ -37,6 +37,7 @@ RUN apt-get update && \
     apt-get install -y openssl
 
 COPY --from=app_builder /app/_build/prod/rel/realtime .
+COPY --from=app_builder /app/priv/ca.pem /priv/ca.pem
 
 # Run the Phoenix app
 CMD ["./bin/realtime", "start"]

@@ -154,7 +154,12 @@ config :realtime, Replication.Repo,
   username: db_replication_user,
   password: db_replication_password,
   hostname: db_replication_host,
-  port: db_replication_port
+  port: db_replication_port,
+  ssl: db_replication_ssl,
+  ssl_opts: [
+    cacertfile: "priv/ca.pem",
+    verify: :verify_peer
+  ]
 
 config :realtime, Endpoint,
   http: [:inet6, port: app_port],
