@@ -55,9 +55,6 @@ defmodule Realtime.MixProject do
       {:postgrex, "~> 0.15.10"},
       {:prom_ex, "~> 1.3.0"},
       {:ecto_term, "~> 0.0.1"},
-      {:ecto_ulid,
-       git: "https://github.com/heri16/ecto-ulid.git",
-       ref: "969023feed28083fda18b0af9a322ea33b015ef8"},
       {:mock, "~> 0.3.0", only: :test}
     ]
   end
