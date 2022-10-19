@@ -21,7 +21,8 @@ replication_mode = System.get_env("REPLICATION_MODE", "STREAM")
 app_port = System.get_env("PORT", "4000") |> String.to_integer()
 max_connections = System.get_env("MAX_CONNECTIONS", "16384") |> String.to_integer()
 
-db_url = System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/oms_source_db")
+db_url =
+  System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/oms_source_db")
 
 {db_host, db_port, db_name, db_user, db_password} =
   case URI.parse(db_url) do
@@ -31,7 +32,8 @@ db_url = System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:
       port: port,
       scheme: "postgres",
       userinfo: user_password
-    } when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
+    }
+    when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
       db_name = String.replace_prefix(path, "/", "")
       [db_user, db_password] = String.split(user_password, ":")
 
@@ -44,9 +46,14 @@ db_url = System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:
 # HACK: There's probably a better way to set boolean from env
 db_ssl = System.get_env("DATABASE_SSL", "false") != "false"
 
-db_replication_url = System.get_env("DATABASE_REPLICATION_URL", "postgres://postgres:postgres@localhost:5433/oms_destination_db")
+db_replication_url =
+  System.get_env(
+    "DATABASE_REPLICATION_URL",
+    "postgres://postgres:postgres@localhost:5433/oms_destination_db"
+  )
 
-{db_replication_host, db_replication_port, db_replication_name, db_replication_user, db_replication_password} =
+{db_replication_host, db_replication_port, db_replication_name, db_replication_user,
+ db_replication_password} =
   case URI.parse(db_replication_url) do
     %URI{
       host: host,
@@ -54,7 +61,8 @@ db_replication_url = System.get_env("DATABASE_REPLICATION_URL", "postgres://post
       port: port,
       scheme: "postgres",
       userinfo: user_password
-    } when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
+    }
+    when is_binary(host) and is_binary(path) and is_binary(user_password) and is_integer(port) ->
       db_name = String.replace_prefix(path, "/", "")
       [db_user, db_password] = String.split(user_password, ":")
 
@@ -198,9 +206,8 @@ config :realtime, Replication.Repo,
   migration_timestamps: [
     type: :utc_datetime_usec
   ],
-  show_sensitive_data_on_connection_error: false,
-  pool_size: 10,
-  log: false
+  show_sensitive_data_on_connection_error: true,
+  pool_size: 10
 
 # Configures the endpoint
 config :realtime, Endpoint,
