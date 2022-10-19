@@ -16,6 +16,8 @@ defmodule Realtime.Replication.MainOrderEvent do
     field(:event, :map)
     field(:context, :map, default: %{})
     field(:sequence_number, :integer, default: 1)
+    field(:hlc_timestamp, :binary)
+
     timestamps()
   end
 
@@ -30,7 +32,8 @@ defmodule Realtime.Replication.MainOrderEvent do
       :event,
       :sequence_number,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
     |> validate_required([
       :id,
@@ -40,7 +43,8 @@ defmodule Realtime.Replication.MainOrderEvent do
       :context,
       :sequence_number,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
   end
 end

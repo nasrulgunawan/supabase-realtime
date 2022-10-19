@@ -12,6 +12,7 @@ defmodule Realtime.Replication.OrderTransition do
   schema "order_transitions" do
     field(:order_client_id, Ecto.UUID)
     field(:transition, :map)
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end
@@ -24,14 +25,16 @@ defmodule Realtime.Replication.OrderTransition do
       :order_client_id,
       :transition,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
     |> validate_required([
       :id,
       :order_client_id,
       :transition,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
   end
 end

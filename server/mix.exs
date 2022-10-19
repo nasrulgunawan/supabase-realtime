@@ -55,6 +55,11 @@ defmodule Realtime.MixProject do
       {:postgrex, "~> 0.15.10"},
       {:prom_ex, "~> 1.3.0"},
       {:ecto_term, "~> 0.0.1"},
+      {:ecto_hlclock, "~> 0.3.0"},
+      {:hlclock,
+       git: "https://github.com/ukazap/hlclock.git",
+       ref: "37183d49028ca62ca3c645d6a4b2b833d7df3a37",
+       override: true},
       {:mock, "~> 0.3.0", only: :test}
     ]
   end

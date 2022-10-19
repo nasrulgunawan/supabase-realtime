@@ -33,6 +33,7 @@ defmodule Realtime.Replication.Trade do
     tax_asset
     inserted_at
     updated_at
+    hlc_timestamp
   ]a
 
   @primary_key {:id, Ecto.UUID, autogenerate: true}
@@ -61,6 +62,7 @@ defmodule Realtime.Replication.Trade do
     field(:fee_asset, :string)
     field(:tax, :decimal)
     field(:tax_asset, :string)
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end

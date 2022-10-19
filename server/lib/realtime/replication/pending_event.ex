@@ -16,6 +16,7 @@ defmodule Realtime.Replication.PendingEvent do
     field(:event, :map)
     field(:context, :map, default: %{})
     field(:pending_ids, {:array, :string})
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end
@@ -31,7 +32,8 @@ defmodule Realtime.Replication.PendingEvent do
       :event,
       :pending_ids,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
     |> validate_required([
       :id,
@@ -41,7 +43,8 @@ defmodule Realtime.Replication.PendingEvent do
       :context,
       :pending_ids,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
   end
 end

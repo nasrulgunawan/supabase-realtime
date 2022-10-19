@@ -12,6 +12,7 @@ defmodule Realtime.Replication.FailedOrderTransition do
     field(:order_client_id, Ecto.UUID)
     field(:type, :string)
     field(:error, EctoTerm)
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end
@@ -19,7 +20,7 @@ defmodule Realtime.Replication.FailedOrderTransition do
   @doc false
   def changeset(failed_order_transition, attrs) do
     failed_order_transition
-    |> cast(attrs, [:id, :order_client_id, :type, :error])
-    |> validate_required([:order_client_id, :error])
+    |> cast(attrs, [:id, :order_client_id, :type, :error, :inserted_at, :updated_at, :hlc_timestamp])
+    |> validate_required([:order_client_id, :error, :inserted_at, :updated_at,  :hlc_timestamp])
   end
 end

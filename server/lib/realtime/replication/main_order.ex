@@ -46,6 +46,9 @@ defmodule Realtime.Replication.MainOrder do
     status
     limit_by
     accepted_at
+    inserted_at
+    updated_at
+    hlc_timestamp
   ]a
 
   @optional_fields ~w[
@@ -63,8 +66,6 @@ defmodule Realtime.Replication.MainOrder do
     replacement_id
     modify_tokens
     trades_count
-    inserted_at
-    updated_at
   ]a
 
   @fields @required_fields ++ @optional_fields
@@ -106,6 +107,7 @@ defmodule Realtime.Replication.MainOrder do
     field(:modify_tokens, {:array, :string})
     field(:replacement_id, Ecto.UUID)
     field(:trades_count, :integer, default: 0)
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end

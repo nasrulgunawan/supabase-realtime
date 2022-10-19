@@ -59,6 +59,7 @@ defmodule Realtime.Replication.Order do
     field(:venue_order_id, :string)
     field(:venue_product_symbol, :string)
     field(:main_order_id, Ecto.UUID)
+    field(:hlc_timestamp, :binary)
 
     timestamps()
   end
@@ -89,7 +90,8 @@ defmodule Realtime.Replication.Order do
       :venue_product_symbol,
       :main_order_id,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
     |> validate_required([
       :client_id,
@@ -107,7 +109,8 @@ defmodule Realtime.Replication.Order do
       :venue,
       :venue_product_symbol,
       :inserted_at,
-      :updated_at
+      :updated_at,
+      :hlc_timestamp
     ])
   end
 end

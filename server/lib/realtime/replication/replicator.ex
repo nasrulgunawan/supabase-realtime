@@ -70,7 +70,7 @@ defmodule Realtime.Replication.Replicator do
 
   defp do_update(multi, idx, %UpdatedRecord{table: table, record: record}, data_changes) do
     %mod{} = get_schema_struct(table)
-    update_result_key = "update:#{idx}"
+    update_result_key = {:update, idx}
     query = query_by_primary_key(mod, record)
 
     multi
@@ -83,10 +83,13 @@ defmodule Realtime.Replication.Replicator do
     )
   end
 
-  defp query_by_primary_key(schema, %{"id" => id}), do: where(schema, id: ^id)
+  defp query_by_primary_key(schema, %{"id" => id, "hlc_timestamp" => hlc_timestamp}) do
+    where(schema, [d], d.id == ^id and d.hlc_timestamp < ^hlc_timestamp)
+  end
 
-  defp query_by_primary_key(schema, %{"client_id" => client_id}),
-    do: where(schema, client_id: ^client_id)
+  defp query_by_primary_key(schema, %{"client_id" => client_id, "hlc_timestamp" => hlc_timestamp}) do
+    where(schema, [d], d.client_id == ^client_id and d.hlc_timestamp < ^hlc_timestamp)
+  end
 
   defp do_insert_or_update(table, record, {0, _data}) do
     table
